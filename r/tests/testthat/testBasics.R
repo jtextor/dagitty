@@ -10,6 +10,20 @@ longpath <- dagitty("dag{ X -> R -> S -> T <- U <- V -> Y T -> P }")
 
 # covers old unittests 1 t/m 3
 
+test_that("JavaScript context lookup stays within the cache", {
+	inherited <- new.env()
+	inherited$ct <- function() NULL
+	cache <- new.env(parent = inherited)
+	get_context <- dagitty:::.getJSContext
+	environment(get_context) <- list2env(
+		list(.dagitty.cache = cache), parent = environment(get_context)
+	)
+
+	context <- get_context()
+	expect_true(is.function(context$eval))
+	expect_identical(get_context(), context)
+})
+
 test_that("relationships", {
 	expect_equal(spouses(mixed,"x"),("c"))
 	expect_equal(neighbours(mixed,"x"),("a"))
