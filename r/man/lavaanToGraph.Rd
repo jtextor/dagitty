@@ -21,6 +21,12 @@ The \code{lavaan} package is a popular package for structural equation
 modeling. To provide interoperability with lavaan, this function 
 converts models specified in lavaan syntax to dagitty graphs.
 }
+\details{
+When the model fixes an edge coefficient to zero, the edge is omitted and
+both variables are retained. Supply the fitted \code{lavaan} object, the model
+string, or a parameter table with its \code{free} column to identify fixed
+coefficients.
+}
 \examples{
 if( require(lavaan) ){
 mdl <- lavaanify("

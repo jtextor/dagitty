@@ -120,6 +120,11 @@ toString.dagitty <- function( x, format="dagitty", ... ){
 #' path coefficients, if any
 #' @param ... Not used.
 #'
+#' @details When the model fixes an edge coefficient to zero, the edge is omitted and
+#' both variables are retained. Supply the fitted \code{lavaan} object, the model
+#' string, or a parameter table with its \code{free} column to identify fixed
+#' coefficients.
+#'
 #' @examples
 #' if( require(lavaan) ){
 #' mdl <- lavaanify("
@@ -149,11 +154,14 @@ lavaanToGraph <- function( x, digits=3, ... ){
 	} else {
 		bt <- function(i){ "" }
 	}
-	latents <- c()
+	coefficients <- if( "est" %in% colnames(x) ) x$est else x$ustart
+	graph_edge <- x$op %in% c("=~","~") | (x$op %in% "~~" & x$lhs != x$rhs)
+	fixed_zero <- which( graph_edge & x$free %in% 0L & coefficients %in% 0 )
+	nodes <- unique( c(as.character(x$lhs[fixed_zero]),as.character(x$rhs[fixed_zero])) )
+	latents <- unique( x$lhs[x$op %in% "=~"] )
 	arrows <- c()
-	for( i in seq_len( nrow(x) ) ){
+	for( i in setdiff(seq_len(nrow(x)),fixed_zero) ){
 		if( x$op[i] == "=~" ){
-			latents <- union(latents,x$lhs[i])
 			arrows <- c(arrows,paste(x$lhs[i]," -> ",x$rhs[i],bt(i)))
 		}
 		if( x$op[i] == "~" ){
@@ -169,7 +177,7 @@ lavaanToGraph <- function( x, digits=3, ... ){
 		latents <- ""
 	}
 	dagitty( paste("dag { ",latents,"\n",
-		paste(arrows,collapse="\n")," } ",collapse="\n") )
+		paste(c(nodes,arrows),collapse="\n")," } ",collapse="\n") )
 }
 
 
