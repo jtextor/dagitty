@@ -77,7 +77,7 @@
 }
 
 .getJSContext <- function(){
-	if( !exists("ct",.dagitty.cache) ){
+	if( !exists("ct",.dagitty.cache,inherits=FALSE) ){
 		requireNamespace("V8",quietly=TRUE)
 		ct <- V8::new_context()
 		ct$source(system.file("js/dagitty-alg.js",package="dagitty"))
@@ -89,7 +89,7 @@
 
 		assign("ct",ct,.dagitty.cache)
 	}
-	get("ct",.dagitty.cache)
+	get("ct",.dagitty.cache,inherits=FALSE)
 }
 
 .getJSVar <- function(){
