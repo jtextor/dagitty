@@ -30,6 +30,7 @@ var DAGittyController = Class.extend({
 			this.getGraph(),
 			this, { 
 				interactive : obj.interactive,
+				fitToContent : obj.fitToContent,
 				mutable : obj.mutable,
 				autofocus : (obj.autofocus !== undefined) ? obj.autofocus : false,
 			}

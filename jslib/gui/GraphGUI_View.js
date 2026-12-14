@@ -30,6 +30,7 @@ var DAGittyGraphView = Class.extend({
 		this.setContainer(el)
 		this.setGraph(graph)
 		this.setController(controller)
+		this.fitToContent = obj.fitToContent
 		
 		var c = this.getContainer()
 		
@@ -86,30 +87,13 @@ var DAGittyGraphView = Class.extend({
 		}, this ) )
 
 		this.impl.setEventListener( "drag_end", _.bind( function(){
+			if( this.fitToContent ) this.impl.fitToContent( this.width, this.height )
 			this.getController().graphLayoutChanged()}, this ) )
 
 		this.impl.setEventListener( "vertex_connect", 
 			_.bind( this.connectVertices, this ) )	
 
 		this.registerEventListeners( obj?obj.autofocus:false )
-	},
-
-	pointerX : function(e) {
-		var docElement = document.documentElement,
-			body = document.body || { scrollLeft: 0 }
-
-		return e.pageX || (e.clientX +
-			(docElement.scrollLeft || body.scrollLeft) -
-			(docElement.clientLeft || 0))
-	},
-
-	pointerY : function(e) {
-		var docElement = document.documentElement,
-			body = document.body || { scrollTop: 0 }
-
-		return  e.pageY || (e.clientY +
-			(docElement.scrollTop || body.scrollTop) -
-			(docElement.clientTop || 0))
 	},
 
 	setStyle : function( sheetname ){
@@ -180,9 +164,8 @@ var DAGittyGraphView = Class.extend({
 	clickHandler : function(e){
 		// click handler can be set to emulate keypress action
 		// using this function
-		this.last_click_x = this.pointerX(e)-this.getContainer().offsetLeft
-		this.last_click_y = this.pointerY(e)-this.getContainer().offsetTop
-		this.last_click_g_coords = this.toGraphCoordinate( this.last_click_x, this.last_click_y )
+		var pointer = this.impl.pointerPosition(e)
+		this.last_click_g_coords = this.toGraphCoordinate( pointer.x, pointer.y )
 		this.newVertexDialog() 
 	},
 
@@ -666,6 +649,7 @@ var DAGittyGraphView = Class.extend({
 			es.v2.adjacent_edges.push( es )
 		}
 		this.impl.prependShapes( this.edge_shapes.values() )
+		if( this.fitToContent ) this.impl.fitToContent( this.width, this.height )
 		this.impl.unsuspendRedraw()
 	}
 })
