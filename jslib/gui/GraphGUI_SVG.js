@@ -273,8 +273,8 @@ var GraphGUI_SVG = Class.extend({
 	},
 	touchVertexShape : function( el, e, bidi ){
 		this.last_touched_element = {"vertex" : el, "last_touch" : e.identifier}
-		this.start_x = this.pointerX(e)-this.getContainer().offsetLeft
-		this.start_y = this.pointerY(e)-this.getContainer().offsetTop
+		this.start_x = e.clientX
+		this.start_y = e.clientY
 		var pel = this.getMarkedVertexShape()
 		if( pel ){
 			this.unmarkVertexShape()
@@ -290,8 +290,8 @@ var GraphGUI_SVG = Class.extend({
 	},
 	touchEdgeShape : function( el, e ){
 		this.last_touched_element = {"edge" : el, "last_touch" : e.identifier}
-		this.start_x = this.pointerX(e)-this.getContainer().offsetLeft
-		this.start_y = this.pointerY(e)-this.getContainer().offsetTop
+		this.start_x = e.clientX
+		this.start_y = e.clientY
 		this.cancel_next_click = true
 		this.unmarkVertexShape()
 	},
@@ -464,19 +464,17 @@ var GraphGUI_SVG = Class.extend({
 			return
 		}
 
-		var ptr_x = this.pointerX(e)-this.getContainer().offsetLeft
-		var ptr_y = this.pointerY(e)-this.getContainer().offsetTop
-		
-		if(Math.abs(this.start_x - ptr_x) + 
-			Math.abs(this.start_y - ptr_y) > 30 ){
+		if(Math.abs(this.start_x - e.clientX) +
+			Math.abs(this.start_y - e.clientY) > 30 ){
 			this.dragging = true
 		}
 
 		if( this.dragging ){
+			var pointer = this.pointerPosition(e)
 			if( v.vertex ){
 				v = v.vertex
-				v.x = ptr_x
-				v.y = ptr_y
+				v.x = pointer.x
+				v.y = pointer.y
 				this.moveVertexShape(v)
 				_.each(v.adjacent_edges,function(es){
 					this.anchorEdgeShape( es )
@@ -486,8 +484,8 @@ var GraphGUI_SVG = Class.extend({
 				}
 			} else if ( v.edge ){
 				v = v.edge
-				v.cx = ptr_x
-				v.cy = ptr_y
+				v.cx = pointer.x
+				v.cy = pointer.y
 				if( typeof this.edge_drag_listener == "function" ){
 					this.edge_drag_listener( v )
 				}
@@ -534,21 +532,23 @@ var GraphGUI_SVG = Class.extend({
 	},
 
 
-	pointerX : function(e) {
-		var docElement = document.documentElement,
-			body = document.body || { scrollLeft: 0 }
-
-		return e.pageX || (e.clientX +
-			(docElement.scrollLeft || body.scrollLeft) -
-			(docElement.clientLeft || 0))
+	fitToContent : function( w, h ){
+		var box = this.svg.getBBox()
+		if( box.x >= 0 && box.y >= 0 && box.x + box.width <= w && box.y + box.height <= h ){
+			this.svg.removeAttribute("viewBox")
+			return
+		}
+		var padding = 4
+		var left = Math.min(0, box.x - padding)
+		var top = Math.min(0, box.y - padding)
+		var right = Math.max(w, box.x + box.width + padding)
+		var bottom = Math.max(h, box.y + box.height + padding)
+		this.svg.setAttribute("viewBox", [left, top, right - left, bottom - top].join(" "))
 	},
-
-	pointerY : function(e) {
-		var docElement = document.documentElement,
-			body = document.body || { scrollTop: 0 }
-
-		return  e.pageY || (e.clientY +
-			(docElement.scrollTop || body.scrollTop) -
-			(docElement.clientTop || 0))
+	pointerPosition : function(e){
+		var point = this.svg.createSVGPoint()
+		point.x = e.clientX
+		point.y = e.clientY
+		return point.matrixTransform( this.svg.getScreenCTM().inverse() )
 	}
 })
