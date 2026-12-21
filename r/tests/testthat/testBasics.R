@@ -58,6 +58,23 @@ test_that("path tracing", {
 
 })
 
+test_that("paths report the endpoints of each path", {
+	x <- dagitty(paste(
+		"dag { x1 [exposure] x2 [exposure] y1 [outcome] y2 [outcome]",
+		"x1 -> m -> x2 -> y1 -> n -> y2 }"
+	))
+
+	p <- paths(x, Z = "m", directed = TRUE)
+	expect_equal(p$paths, c(
+		"x1 -> m -> x2 -> y1", "x1 -> m -> x2 -> y1 -> n -> y2",
+		"x2 -> y1", "x2 -> y1 -> n -> y2"
+	))
+	expect_equal(p$open, c(FALSE, FALSE, TRUE, TRUE))
+	expect_equal(paths(x, Z = "n", directed = TRUE)$open, c(TRUE, FALSE, TRUE, FALSE))
+	expect_equal(paths(x, Z = "m", limit = 1, directed = TRUE),
+		list(paths = p$paths[1], open = p$open[1]))
+})
+
 
 test_that( "cycles", {
 	expect_equal( findCycle( coll ), list() )
